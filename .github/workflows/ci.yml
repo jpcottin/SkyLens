@@ -42,17 +42,19 @@ jobs:
           lightbuild --version
 
       # Every target is named, and `lightbuild`'s exit code is the verdict: a compile error or
-      # an unknown target fails the step.
+      # an unknown target fails the step. Each call goes through lightbuild-retry.sh, which tries
+      # again only when a dependency or plugin download failed (the plugin portal times out now
+      # and then on hosted runners); any other failure is returned at once.
       - name: Build debug APK and the instrumentation APK
         run: |
-          lightbuild --plain build "app:app-debug.apk"
-          lightbuild --plain build "ui:deviceTest"
+          bash .github/scripts/lightbuild-retry.sh --plain build "app:app-debug.apk"
+          bash .github/scripts/lightbuild-retry.sh --plain build "ui:deviceTest"
 
       - name: Astronomy engine unit tests (SGP4, Sun, Moon, planets, stars, passes, projection)
-        run: lightbuild --plain test "astro:hostTest"
+        run: bash .github/scripts/lightbuild-retry.sh --plain test "astro:hostTest"
 
       - name: UI unit tests (ViewModel, TLE repository, FOV, pose, glasses model, debug extras)
-        run: lightbuild --plain test "ui:hostTest"
+        run: bash .github/scripts/lightbuild-retry.sh --plain test "ui:hostTest"
 
       - name: Upload unit test results
         if: always()
@@ -96,7 +98,7 @@ jobs:
 
       # Guards the R8 configuration; the emulator legs below also launch the minified APK.
       - name: Build minified release APK
-        run: lightbuild --plain build "app:app-release.apk"
+        run: bash .github/scripts/lightbuild-retry.sh --plain build "app:app-release.apk"
 
       - name: Upload release APK and R8 mapping
         if: always()
@@ -203,9 +205,9 @@ jobs:
 
       - name: Build the APKs with Lightbuild
         run: |
-          lightbuild --plain build "ui:deviceTest"
-          lightbuild --plain build "app:app-debug.apk"
-          lightbuild --plain build "app:app-release.apk"
+          bash .github/scripts/lightbuild-retry.sh --plain build "ui:deviceTest"
+          bash .github/scripts/lightbuild-retry.sh --plain build "app:app-debug.apk"
+          bash .github/scripts/lightbuild-retry.sh --plain build "app:app-release.apk"
 
       # The Lightbuild and Gradle caches plus the three APKs leave the runner with ~5 GB, and
       # the emulator refuses to start with less than the 7.3 GB its userdata partition needs
@@ -315,9 +317,9 @@ jobs:
 
       - name: Build the APKs with Lightbuild
         run: |
-          lightbuild --plain build "ui:deviceTest"
-          lightbuild --plain build "app:app-debug.apk"
-          lightbuild --plain build "app:app-release.apk"
+          bash .github/scripts/lightbuild-retry.sh --plain build "ui:deviceTest"
+          bash .github/scripts/lightbuild-retry.sh --plain build "app:app-debug.apk"
+          bash .github/scripts/lightbuild-retry.sh --plain build "app:app-release.apk"
 
       # This leg runs Lightbuild again after the emulator boots (the device tests go through
       # `lightbuild test`), so the Gradle and Lightbuild caches must stay: only the unused
@@ -391,7 +393,7 @@ jobs:
           adb logcat -v time > "${{ github.workspace }}/emulator_logcat.txt" &
 
       - name: Run instrumented tests through the CLI
-        run: lightbuild --plain test "ui:deviceTest"
+        run: bash .github/scripts/lightbuild-retry.sh --plain test "ui:deviceTest"
 
       - name: Run the sky journey and the release smoke launch
         run: |
@@ -444,9 +446,9 @@ jobs:
 
       - name: Build the APKs with Lightbuild
         run: |
-          lightbuild --plain build "ui:deviceTest"
-          lightbuild --plain build "app:app-debug.apk"
-          lightbuild --plain build "app:app-release.apk"
+          bash .github/scripts/lightbuild-retry.sh --plain build "ui:deviceTest"
+          bash .github/scripts/lightbuild-retry.sh --plain build "app:app-debug.apk"
+          bash .github/scripts/lightbuild-retry.sh --plain build "app:app-release.apk"
 
       - name: Free disk space for the emulator
         run: |
@@ -548,7 +550,7 @@ jobs:
         run: sh .github/scripts/install-lightbuild.sh
 
       - name: Build debug APK with Lightbuild
-        run: lightbuild --plain build "app:app-debug.apk"
+        run: bash .github/scripts/lightbuild-retry.sh --plain build "app:app-debug.apk"
 
       - name: Free disk space for the emulator
         run: |
@@ -606,7 +608,7 @@ jobs:
         run: sh .github/scripts/install-lightbuild.sh
 
       - name: Build debug APK with Lightbuild
-        run: lightbuild --plain build "app:app-debug.apk"
+        run: bash .github/scripts/lightbuild-retry.sh --plain build "app:app-debug.apk"
 
       - name: Free disk space for the emulator
         run: |
