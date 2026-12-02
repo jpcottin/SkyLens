@@ -40,7 +40,10 @@ for minor-versioned packages (android-37.x); the matrix legs update `cmdline-too
 Since 0.0.30 the exit code of `lightbuild` is the verdict (a compile error, a failing test
 or an unknown target exits 1), so the wrapper that used to read it from the output is gone.
 The CLI installer's download drops now and then on a loaded runner, so
-`.github/scripts/install-android-cli.sh` retries the install before a leg goes red.
+`.github/scripts/install-android-cli.sh` retries the install before a leg goes red. In the
+same way every `lightbuild` build and test goes through `.github/scripts/lightbuild-retry.sh`,
+which tries again (three attempts in all) only when a dependency or plugin download timed out;
+the verdict is still the exit code, and a compile error or a failing test fails at once.
 
 Also: a daily scheduled run (the CLI, Lightbuild and the preview images move on their own),
 dependency review on pull requests, and a tagged release workflow that signs the Lightbuild
