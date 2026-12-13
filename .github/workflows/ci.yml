@@ -43,8 +43,9 @@ jobs:
 
       # Every target is named, and `lightbuild`'s exit code is the verdict: a compile error or
       # an unknown target fails the step. Each call goes through lightbuild-retry.sh, which tries
-      # again only when a dependency or plugin download failed (the plugin portal times out now
-      # and then on hosted runners); any other failure is returned at once.
+      # again, with a growing wait, only when a dependency or plugin download failed (the plugin
+      # portal and Maven Central time out, rate-limit or briefly miss an artifact on hosted
+      # runners); any other failure is returned at once.
       - name: Build debug APK and the instrumentation APK
         run: |
           bash .github/scripts/lightbuild-retry.sh --plain build "app:app-debug.apk"
