@@ -42,8 +42,11 @@ or an unknown target exits 1), so the wrapper that used to read it from the outp
 The CLI installer's download drops now and then on a loaded runner, so
 `.github/scripts/install-android-cli.sh` retries the install before a leg goes red. In the
 same way every `lightbuild` build and test goes through `.github/scripts/lightbuild-retry.sh`,
-which tries again (three attempts in all) only when a dependency or plugin download timed out;
-the verdict is still the exit code, and a compile error or a failing test fails at once.
+which tries again (four attempts, with growing waits) only when a dependency or plugin download
+failed; the verdict is still the exit code, and a compile error or a failing test fails at once.
+Every job also restores a cache of the Gradle distribution Lightbuild runs on, the Gradle module
+cache and the Lightbuild Maven cache, keyed on the pinned resolution and saved by the build job,
+so a warm build resolves nothing from the plugin portal or Maven Central.
 
 Also: a daily scheduled run (the CLI, Lightbuild and the preview images move on their own),
 dependency review on pull requests, and a tagged release workflow that signs the Lightbuild
