@@ -12,6 +12,9 @@ set -eu
 OUT="$1"; DEBUG_APK="$2"; RELEASE_APK="${3:-}"
 PKG=com.jpcottin.skylens
 mkdir -p "$OUT"
+# adb follows ANDROID_SERIAL by itself; `android layout` needs the serial spelled out when more
+# than one device is attached (a local run next to other emulators).
+LAYOUT_DEVICE="${ANDROID_SERIAL:+--device=$ANDROID_SERIAL}"
 
 # A loaded runner's emulator drops its adb connection now and then (`adb: device offline`)
 # and is back within seconds; every phase waits for it rather than failing on the first
@@ -47,17 +50,23 @@ launch() {
 }
 
 layout_contains() {
-  # $1 = pattern, $2 = evidence name; polls up to 60 s.
-  for i in $(seq 1 12); do
-    android layout > "$OUT/$2.json" 2>/dev/null || true
+  # $1 = pattern, $2 = evidence name; polls up to 90 s.
+  for i in $(seq 1 18); do
+    android layout $LAYOUT_DEVICE > "$OUT/$2.json" 2>/dev/null || true
     adb shell screencap -p /data/local/tmp/j.png >/dev/null 2>&1 && adb pull /data/local/tmp/j.png "$OUT/$2.png" >/dev/null 2>&1 || true
     if grep -qi -- "$1" "$OUT/$2.json"; then wait_online; return; fi
     dismiss_anr "$OUT/$2.json"
     # A busy runner's emulator can report the launch complete and then show no SkyLens
-    # window at all (a black screen under the status bar, nothing but SYSTEM in the layout).
-    # Halfway through, start the activity again rather than wait out the rest on nothing.
-    if [ "$i" = 6 ] && ! grep -q '"window-title": \{0,1\}"SkyLens"' "$OUT/$2.json"; then
-      echo "no app window after 30 s (app pid: $(adb shell pidof $PKG | tr -d '\r')), launching again"
+    # window at all: a black screen under the status bar, no launcher either, nothing but
+    # SYSTEM in the layout, and one relaunch was not always enough. Every 30 s, log what
+    # the window manager has in focus, wake the screen, drop any keyguard and start the
+    # activity again rather than wait out the rest on nothing.
+    if [ $((i % 6)) = 0 ] && [ "$i" -lt 18 ] && ! grep -q '"window-title": \{0,1\}"SkyLens"' "$OUT/$2.json"; then
+      echo "no app window after $((i * 5)) s (app pid: $(adb shell pidof $PKG | tr -d '\r')), launching again"
+      adb shell dumpsys window 2>/dev/null | grep -E 'mCurrentFocus|mFocusedApp' | head -2 || true
+      adb shell dumpsys activity activities 2>/dev/null | grep -E 'ResumedActivity' | head -2 || true
+      adb shell input keyevent KEYCODE_WAKEUP || true
+      adb shell wm dismiss-keyguard || true
       launch "$LAUNCH" >/dev/null || true
     fi
     sleep 5
